@@ -1,0 +1,183 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Web Analyzer</title>
+    <link rel="stylesheet" href="popup.css">
+</head>
+
+<body>
+    <div class="container">
+        <!-- Header -->
+        <header class="header">
+            <h1>🔍 Web Analyzer</h1>
+            <div class="header-actions">
+                <button id="debuggerToggle" class="btn btn-debugger" title="详细模式（捕获响应）">
+                    <span id="debuggerIcon">🔬</span>
+                    <span id="debuggerText">详细</span>
+                </button>
+                <button id="monitorToggle" class="btn btn-monitor" title="监控状态">
+                    <span id="monitorIcon">⏸️</span>
+                    <span id="monitorText">停止</span>
+                </button>
+                <button id="clearBtn" class="btn btn-secondary" title="清除数据">
+                    <span>🗑️</span>
+                </button>
+                <button id="exportBtn" class="btn btn-primary" title="导出数据">
+                    <span>📥 导出</span>
+                </button>
+            </div>
+        </header>
+
+        <!-- Tabs -->
+        <div class="tabs">
+            <button class="tab-btn active" data-tab="requests">📋 API请求</button>
+            <button class="tab-btn" data-tab="stats">📊 统计</button>
+        </div>
+
+        <!-- Tab Content -->
+        <div class="tab-content">
+            <!-- API Requests Tab -->
+            <div id="requests" class="tab-pane active">
+                <div class="search-bar">
+                    <input type="text" id="searchInput" placeholder="搜索URL、方法或类型..." />
+                    <select id="typeFilter">
+                        <option value="">所有类型</option>
+                        <option value="xmlhttprequest">XHR</option>
+                        <option value="fetch">Fetch</option>
+                        <option value="script">Script</option>
+                        <option value="stylesheet">CSS</option>
+                        <option value="image">Image</option>
+                        <option value="other">Other</option>
+                    </select>
+                </div>
+
+                <div class="requests-list" id="requestsList">
+                    <div class="empty-state">
+                        <p>📭 暂无请求数据</p>
+                        <small>浏览网页时会自动捕获API请求</small>
+                    </div>
+                </div>
+            </div>
+            <!-- Statistics Tab -->
+            <div id="stats" class="tab-pane">
+                <div class="stats-grid">
+                    <div class="stat-card">
+                        <div class="stat-value" id="totalRequests">0</div>
+                        <div class="stat-label">总请求数</div>
+                    </div>
+                    <div class="stat-card success">
+                        <div class="stat-value" id="successRequests">0</div>
+                        <div class="stat-label">成功</div>
+                    </div>
+                    <div class="stat-card error">
+                        <div class="stat-value" id="errorRequests">0</div>
+                        <div class="stat-label">失败</div>
+                    </div>
+                </div>
+
+                <div class="chart-container">
+                    <h3>请求类型分布</h3>
+                    <div id="typeChart" class="type-chart"></div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- API详情模态框 -->
+    <div id="apiModal" class="modal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <div class="modal-header-top">
+                    <h2 id="modalTitle">API详情</h2>
+                    <button id="closeModal" class="close-btn">✕</button>
+                </div>
+                <div class="modal-url-container">
+                    <code id="modalUrl"></code>
+                </div>
+            </div>
+
+            <div class="modal-tabs">
+                <button class="modal-tab-btn active" data-tab="modal-request">请求</button>
+                <button class="modal-tab-btn" data-tab="modal-response">响应</button>
+                <button class="modal-tab-btn" data-tab="modal-test">测试</button>
+            </div>
+
+            <div class="modal-body">
+                <!-- 请求标签页 -->
+                <div id="modal-request" class="modal-tab-pane active">
+                    <h3>Request Headers</h3>
+                    <pre id="requestHeaders" class="code-block"></pre>
+
+                    <h3>Request Body</h3>
+                    <pre id="requestBody" class="code-block json"></pre>
+                </div>
+
+                <!-- 响应标签页 -->
+                <div id="modal-response" class="modal-tab-pane">
+                    <h3>Status: <span id="responseStatus"></span></h3>
+
+                    <h3>Response Headers</h3>
+                    <pre id="responseHeaders" class="code-block"></pre>
+
+                    <h3>Response Body</h3>
+                    <pre id="responseBody" class="code-block json"></pre>
+                </div>
+
+                <!-- 测试标签页 -->
+                <div id="modal-test" class="modal-tab-pane">
+                    <div id="modal-test" class="modal-tab-pane">
+                        <div class="test-form-grid">
+                            <label>URL</label>
+                            <input type="text" id="testUrl" class="test-input"
+                                placeholder="https://api.example.com/v1/resource">
+
+                            <label>Method</label>
+                            <select id="testMethod" class="test-input" style="width: 120px;">
+                                <option>GET</option>
+                                <option>POST</option>
+                                <option>PUT</option>
+                                <option>DELETE</option>
+                                <option>PATCH</option>
+                            </select>
+
+                            <label>Headers</label>
+                            <textarea id="testHeaders" class="test-textarea" rows="3"
+                                placeholder='{"Content-Type": "application/json"}'></textarea>
+
+                            <label>Body</label>
+                            <textarea id="testBody" class="test-textarea" rows="5"
+                                placeholder='{"key": "value"}'></textarea>
+
+
+                            <div class="test-actions"
+                                style="grid-column: 1 / -1; display: flex; justify-content: flex-end; margin-top: 8px;">
+                                <button id="sendTestBtn" class="btn btn-primary">
+                                    🚀 发送请求
+                                </button>
+                            </div>
+
+                            <label>Status</label>
+                            <div id="testStatus" class="status-badge" style="display: none; justify-self: start;"></div>
+
+                            <label>Result</label>
+                            <pre id="testResult" class="code-block json"
+                                style="min-height: 100px; max-height: 300px;"></pre>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="modal-footer">
+                    <button id="copyResponseBtn" class="btn btn-secondary">📋 复制响应</button>
+                    <button id="copyCurlBtn" class="btn btn-secondary">📋 复制cURL</button>
+                    <button id="exportPostmanBtn" class="btn btn-primary">📤 导出Postman</button>
+                </div>
+            </div>
+        </div>
+
+        <script type="module" src="popup.js"></script>
+</body>
+
+</html>

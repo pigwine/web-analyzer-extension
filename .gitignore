@@ -1,0 +1,17 @@
+# System files
+.DS_Store
+Thumbs.db
+
+# Build artifacts
+*.zip
+*.crx
+
+# IDE files
+.vscode/
+.idea/
+
+# Logs
+*.log
+
+# Temp files
+tmp/

@@ -1,0 +1,43 @@
+{
+    "manifest_version": 3,
+    "name": "Web Analyzer",
+    "version": "1.0.0",
+    "description": "分析网页API请求和性能",
+    "permissions": [
+        "webRequest",
+        "storage",
+        "activeTab",
+        "scripting",
+        "tabs",
+        "debugger",
+        "sidePanel"
+    ],
+    "host_permissions": [
+        "<all_urls>"
+    ],
+    "background": {
+        "service_worker": "background.js"
+    },
+    "content_scripts": [
+        {
+            "matches": [
+                "<all_urls>"
+            ],
+            "js": [
+                "content.js",
+                "api-discovery.js"
+            ]
+        }
+    ],
+    "side_panel": {
+        "default_path": "popup.html"
+    },
+    "action": {
+        "default_title": "打开 Web Analyzer"
+    },
+    "icons": {
+        "16": "icons/icon16.png",
+        "48": "icons/icon48.png",
+        "128": "icons/icon128.png"
+    }
+}
